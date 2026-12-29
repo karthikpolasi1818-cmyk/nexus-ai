@@ -1,3 +1,8 @@
+# ============================================================
+# NEXUS AI
+# Executive Insight Panel
+# ============================================================
+
 from __future__ import annotations
 
 from typing import Any
@@ -6,23 +11,9 @@ import pandas as pd
 import streamlit as st
 
 
-# ============================================================
-# NEXUS AI — INSIGHT PANEL
-# ============================================================
-
-
 class InsightPanel:
     """
-    Executive-level presentation layer for NEXUS AI insights.
-
-    Handles:
-    - Executive summary
-    - Overall business status
-    - Critical findings
-    - Warnings
-    - Positive findings
-    - Recommendations
-    - Detailed insight table
+    Executive presentation layer for NEXUS AI insights.
     """
 
     # ========================================================
@@ -38,7 +29,11 @@ class InsightPanel:
         if value is None:
             return default
 
-        if isinstance(value, str):
+        if isinstance(
+            value,
+            str,
+        ):
+
             return value
 
         return str(value)
@@ -50,8 +45,14 @@ class InsightPanel:
     ) -> float:
 
         try:
+
             return float(value)
-        except (TypeError, ValueError):
+
+        except (
+            TypeError,
+            ValueError,
+        ):
+
             return default
 
     @staticmethod
@@ -61,13 +62,165 @@ class InsightPanel:
         default: Any = None,
     ) -> Any:
 
-        if not isinstance(results, dict):
+        if not isinstance(
+            results,
+            dict,
+        ):
+
             return default
 
         return results.get(
             key,
             default,
         )
+
+    # ========================================================
+    # NORMALIZE
+    # ========================================================
+
+    @classmethod
+    def _normalize_results(
+        cls,
+        results: Any,
+    ) -> dict[str, Any]:
+
+        if results is None:
+            return {}
+
+        # ----------------------------------------------
+        # Already correct dictionary
+        # ----------------------------------------------
+
+        if isinstance(
+            results,
+            dict,
+        ):
+
+            # Direct insight contract
+            if (
+                "insights" in results
+                or "executive_summary" in results
+                or "overall_status" in results
+            ):
+
+                return results
+
+            # Nested intelligence
+            intelligence = results.get(
+                "intelligence"
+            )
+
+            if isinstance(
+                intelligence,
+                dict,
+            ):
+
+                if (
+                    "insights"
+                    in intelligence
+                ):
+
+                    return intelligence
+
+            # Nested results
+            nested = results.get(
+                "results"
+            )
+
+            if isinstance(
+                nested,
+                dict,
+            ):
+
+                return cls._normalize_results(
+                    nested
+                )
+
+        # ----------------------------------------------
+        # Legacy list format
+        # ----------------------------------------------
+
+        if isinstance(
+            results,
+            list,
+        ):
+
+            converted = []
+
+            for item in results:
+
+                if isinstance(
+                    item,
+                    dict,
+                ):
+
+                    converted.append(
+                        item
+                    )
+
+                else:
+
+                    converted.append(
+                        {
+                            "category":
+                                "General",
+                            "title":
+                                "NEXUS Finding",
+                            "message":
+                                str(item),
+                            "severity":
+                                "info",
+                            "recommendation":
+                                "",
+                            "metric":
+                                "",
+                            "value":
+                                None,
+                        }
+                    )
+
+            return {
+                "executive_summary":
+                    "NEXUS generated analytical findings from the uploaded dataset.",
+
+                "overall_status":
+                    "info",
+
+                "total_insights":
+                    len(converted),
+
+                "critical_count":
+                    0,
+
+                "warning_count":
+                    0,
+
+                "positive_count":
+                    0,
+
+                "info_count":
+                    len(converted),
+
+                "insights":
+                    converted,
+
+                "critical_insights":
+                    [],
+
+                "warnings":
+                    [],
+
+                "positive_insights":
+                    [],
+
+                "info_insights":
+                    converted,
+
+                "recommendations":
+                    [],
+            }
+
+        return {}
 
     # ========================================================
     # STATUS
@@ -78,18 +231,37 @@ class InsightPanel:
         status: str,
     ) -> tuple[str, str]:
 
-        status = status.lower().strip()
+        status = (
+            str(status)
+            .lower()
+            .strip()
+        )
 
         if status == "critical":
-            return "🔴", "Critical Attention Required"
+
+            return (
+                "🔴",
+                "Critical Attention Required",
+            )
 
         if status == "warning":
-            return "🟠", "Management Attention Required"
+
+            return (
+                "🟠",
+                "Management Attention Required",
+            )
 
         if status == "positive":
-            return "🟢", "Positive Business Signals"
 
-        return "🔵", "Analysis Completed"
+            return (
+                "🟢",
+                "Positive Business Signals",
+            )
+
+        return (
+            "🔵",
+            "Analysis Completed",
+        )
 
     # ========================================================
     # INSIGHT CARD
@@ -101,7 +273,11 @@ class InsightPanel:
         insight: dict[str, Any],
     ) -> None:
 
-        if not isinstance(insight, dict):
+        if not isinstance(
+            insight,
+            dict,
+        ):
+
             return
 
         severity = cls._safe_text(
@@ -166,7 +342,9 @@ class InsightPanel:
 
             icon = "🔵"
 
-        with st.container(border=True):
+        with st.container(
+            border=True
+        ):
 
             st.markdown(
                 f"### {icon} {title}"
@@ -186,12 +364,30 @@ class InsightPanel:
 
                 if isinstance(
                     value,
-                    (int, float),
+                    (
+                        int,
+                        float,
+                    ),
                 ):
+
+                    if (
+                        "margin"
+                        in metric.lower()
+                    ):
+
+                        display_value = (
+                            f"{value:,.2f}%"
+                        )
+
+                    else:
+
+                        display_value = (
+                            f"{value:,.2f}"
+                        )
 
                     st.metric(
                         metric,
-                        f"{value:,.2f}",
+                        display_value,
                     )
 
                 else:
@@ -267,7 +463,9 @@ class InsightPanel:
             )
         )
 
-        c1, c2, c3, c4, c5 = st.columns(5)
+        c1, c2, c3, c4, c5 = (
+            st.columns(5)
+        )
 
         c1.metric(
             "Total Insights",
@@ -310,16 +508,16 @@ class InsightPanel:
             [],
         )
 
+        st.markdown(
+            "### 🎯 Strategic Recommendations"
+        )
+
         if not isinstance(
             recommendations,
             list,
         ):
 
             recommendations = []
-
-        st.markdown(
-            "### 🎯 Strategic Recommendations"
-        )
 
         if not recommendations:
 
@@ -334,19 +532,46 @@ class InsightPanel:
             start=1,
         ):
 
-            text = cls._safe_text(
-                recommendation
-            )
+            if isinstance(
+                recommendation,
+                dict,
+            ):
 
-            if not text:
-                continue
+                category = cls._safe_text(
+                    recommendation.get(
+                        "category",
+                        "Recommendation",
+                    )
+                )
 
-            st.markdown(
-                f"**{index}.** {text}"
-            )
+                action = cls._safe_text(
+                    recommendation.get(
+                        "action",
+                        recommendation.get(
+                            "recommendation",
+                            "",
+                        ),
+                    )
+                )
+
+                text = (
+                    f"**{category}:** {action}"
+                )
+
+            else:
+
+                text = cls._safe_text(
+                    recommendation
+                )
+
+            if text:
+
+                st.markdown(
+                    f"**{index}.** {text}"
+                )
 
     # ========================================================
-    # INSIGHT TABLE
+    # TABLE
     # ========================================================
 
     @classmethod
@@ -366,9 +591,6 @@ class InsightPanel:
             list,
         ):
 
-            insights = []
-
-        if not insights:
             return
 
         rows = []
@@ -379,63 +601,70 @@ class InsightPanel:
                 insight,
                 dict,
             ):
+
                 continue
 
             rows.append(
                 {
-                    "Category": cls._safe_text(
-                        insight.get(
-                            "category"
-                        )
-                    ),
-                    "Severity": cls._safe_text(
-                        insight.get(
-                            "severity"
-                        )
-                    ).upper(),
-                    "Title": cls._safe_text(
-                        insight.get(
-                            "title"
-                        )
-                    ),
-                    "Message": cls._safe_text(
-                        insight.get(
-                            "message"
-                        )
-                    ),
-                    "Metric": cls._safe_text(
-                        insight.get(
-                            "metric"
-                        )
-                    ),
+                    "Category":
+                        cls._safe_text(
+                            insight.get(
+                                "category"
+                            )
+                        ),
+
+                    "Severity":
+                        cls._safe_text(
+                            insight.get(
+                                "severity"
+                            )
+                        ).upper(),
+
+                    "Title":
+                        cls._safe_text(
+                            insight.get(
+                                "title"
+                            )
+                        ),
+
+                    "Message":
+                        cls._safe_text(
+                            insight.get(
+                                "message"
+                            )
+                        ),
+
+                    "Metric":
+                        cls._safe_text(
+                            insight.get(
+                                "metric"
+                            )
+                        ),
                 }
             )
 
         if not rows:
-            return
 
-        table = pd.DataFrame(
-            rows
-        )
+            return
 
         st.markdown(
             "### 📋 All Generated Insights"
         )
 
         st.dataframe(
-            table,
+            pd.DataFrame(rows),
             width="stretch",
             hide_index=True,
         )
 
     # ========================================================
-    # MAIN RENDER
+    # MAIN
     # ========================================================
 
     @classmethod
     def render(
         cls,
-        results: dict[str, Any] | None,
+        results: dict[str, Any] | list | None,
         dataframe: pd.DataFrame | None = None,
     ) -> None:
 
@@ -443,10 +672,11 @@ class InsightPanel:
             "🧠 NEXUS AI — Executive Intelligence"
         )
 
-        if not isinstance(
-            results,
-            dict,
-        ):
+        normalized = cls._normalize_results(
+            results
+        )
+
+        if not normalized:
 
             st.info(
                 "No intelligence results are available yet."
@@ -454,21 +684,19 @@ class InsightPanel:
 
             return
 
-        # ----------------------------------------------------
+        # ====================================================
         # EXECUTIVE SUMMARY
-        # ----------------------------------------------------
+        # ====================================================
 
         summary = cls._safe_text(
-            cls._get(
-                results,
+            normalized.get(
                 "executive_summary",
                 "No executive summary is available.",
             )
         )
 
         status = cls._safe_text(
-            cls._get(
-                results,
+            normalized.get(
                 "overall_status",
                 "info",
             )
@@ -496,29 +724,28 @@ class InsightPanel:
                 summary
             )
 
-        # ----------------------------------------------------
+        # ====================================================
         # METRICS
-        # ----------------------------------------------------
+        # ====================================================
 
         cls._render_metrics(
-            results
+            normalized
         )
 
         st.divider()
 
-        # ----------------------------------------------------
-        # CRITICAL INSIGHTS
-        # ----------------------------------------------------
+        # ====================================================
+        # CRITICAL
+        # ====================================================
 
-        critical = cls._get(
-            results,
+        critical = normalized.get(
             "critical_insights",
             [],
         )
 
         if isinstance(
             critical,
-            list
+            list,
         ) and critical:
 
             st.markdown(
@@ -531,19 +758,18 @@ class InsightPanel:
                     insight
                 )
 
-        # ----------------------------------------------------
+        # ====================================================
         # WARNINGS
-        # ----------------------------------------------------
+        # ====================================================
 
-        warnings = cls._get(
-            results,
+        warnings = normalized.get(
             "warnings",
             [],
         )
 
         if isinstance(
             warnings,
-            list
+            list,
         ) and warnings:
 
             st.markdown(
@@ -556,19 +782,18 @@ class InsightPanel:
                     insight
                 )
 
-        # ----------------------------------------------------
+        # ====================================================
         # POSITIVE
-        # ----------------------------------------------------
+        # ====================================================
 
-        positive = cls._get(
-            results,
+        positive = normalized.get(
             "positive_insights",
             [],
         )
 
         if isinstance(
             positive,
-            list
+            list,
         ) and positive:
 
             st.markdown(
@@ -581,23 +806,23 @@ class InsightPanel:
                     insight
                 )
 
-        # ----------------------------------------------------
+        # ====================================================
         # INFORMATIONAL
-        # ----------------------------------------------------
+        # ====================================================
 
-        info = cls._get(
-            results,
+        info = normalized.get(
             "info_insights",
             [],
         )
 
         if isinstance(
             info,
-            list
+            list,
         ) and info:
 
             with st.expander(
-                "🔵 Informational Insights"
+                "🔵 Informational Insights",
+                expanded=True,
             ):
 
                 for insight in info:
@@ -608,22 +833,22 @@ class InsightPanel:
 
         st.divider()
 
-        # ----------------------------------------------------
+        # ====================================================
         # RECOMMENDATIONS
-        # ----------------------------------------------------
+        # ====================================================
 
         cls._render_recommendations(
-            results
+            normalized
         )
 
         st.divider()
 
-        # ----------------------------------------------------
+        # ====================================================
         # TABLE
-        # ----------------------------------------------------
+        # ====================================================
 
         cls._render_table(
-            results
+            normalized
         )
 
 
@@ -632,7 +857,7 @@ class InsightPanel:
 # ============================================================
 
 def render_insight_panel(
-    results: dict[str, Any] | None,
+    results: dict[str, Any] | list | None,
     dataframe: pd.DataFrame | None = None,
 ) -> None:
 

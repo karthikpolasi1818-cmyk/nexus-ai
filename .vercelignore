@@ -1,12 +1,45 @@
+﻿# Python/local environments
 .venv/
-**/.venv/
-
-frontend/
-nexus-ai-source.zip
-*.zip
-*.pdb
-
-**/build/
-**/.dart_tool/
+venv/
+env/
 __pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+
+# Git/Vercel
+.git/
+.vercel/
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Flutter generated/build directories
+frontend/build/
+frontend/.dart_tool/
+frontend/windows/
+frontend/linux/
+frontend/macos/
+frontend/android/
+frontend/ios/
+
+# Keep ONLY the Flutter Web production output
+!frontend/vercel-web/
+!frontend/vercel-web/**
+
+# Archives and native binaries
+*.zip
+*.7z
+*.rar
+*.pdb
+*.dll
+
+# Python caches
 .pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Streamlit secrets
+.streamlit/secrets.toml

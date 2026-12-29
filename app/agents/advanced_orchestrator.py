@@ -1,4 +1,5 @@
 # app/agents/advanced_orchestrator.py
+
 from __future__ import annotations
 
 from datetime import datetime, timezone
@@ -7,41 +8,37 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from app.analytics.advanced_intelligence import (
-    AdvancedIntelligence,
-)
 
-from app.analytics.root_cause import (
-    root_cause_analysis,
-)
-
-from app.analytics.decision_intelligence import (
-    DecisionIntelligence,
-)
 class AdvancedNexusOrchestrator:
     """
-    Advanced orchestration layer for NEXUS AI.
+    NEXUS AI - Autonomous Enterprise Intelligence Engine.
 
-    Responsibilities:
-    - Dataset profiling
-    - Data quality analysis
-    - Schema detection
-    - Correlation intelligence
-    - Outlier detection
-    - Root-cause analysis
-    - Distribution analysis
-    - Target analysis
-    - Risk detection
-    - KPI generation
-    - ML readiness assessment
-    - Executive summary
-    - Business recommendations
+    Stable result contract:
+        version
+        metadata
+        health
+        quality
+        schema
+        correlations
+        outliers
+        drivers
+        distributions
+        target_analysis
+        risks
+        kpis
+        ml_readiness
+        executive_summary
+        recommendations
+        numeric_columns
+        categorical_columns
+        datetime_columns
+        decision_intelligence
     """
 
-    VERSION = "3.0.0"
+    VERSION = "4.2.0"
 
     # =========================================================
-    # PUBLIC EXECUTION
+    # PUBLIC API
     # =========================================================
 
     def execute(
@@ -50,10 +47,236 @@ class AdvancedNexusOrchestrator:
         target: str | None = None,
     ) -> dict[str, Any]:
 
-        if df is None:
-            raise ValueError("NEXUS received no dataset.")
+        self._validate(df)
 
-        if not isinstance(df, pd.DataFrame):
+        data = df.copy()
+
+        # -----------------------------------------------------
+        # Normalize column names
+        # -----------------------------------------------------
+
+        original_columns = list(data.columns)
+
+        data.columns = self._unique_column_names(
+            [
+                str(column).strip()
+                for column in data.columns
+            ]
+        )
+
+        # -----------------------------------------------------
+        # Resolve target
+        # -----------------------------------------------------
+
+        resolved_target = self._resolve_target(
+            data,
+            target,
+        )
+
+        # -----------------------------------------------------
+        # Column discovery
+        # -----------------------------------------------------
+
+        numeric_columns = [
+            str(column)
+            for column in data.select_dtypes(
+                include=np.number
+            ).columns
+        ]
+
+        datetime_columns = (
+            self._detect_datetime_columns(data)
+        )
+
+        datetime_set = set(datetime_columns)
+
+        categorical_columns = [
+            str(column)
+            for column in data.select_dtypes(
+                include=[
+                    "object",
+                    "category",
+                    "string",
+                    "bool",
+                ]
+            ).columns
+            if str(column) not in datetime_set
+        ]
+
+        # -----------------------------------------------------
+        # Core intelligence
+        # -----------------------------------------------------
+
+        quality = self._quality(
+            data,
+            numeric_columns,
+            categorical_columns,
+            datetime_columns,
+        )
+
+        schema = self._schema(
+            data,
+            numeric_columns,
+            categorical_columns,
+            datetime_columns,
+        )
+
+        health = self._health(
+            data,
+            quality,
+        )
+
+        correlations = self._correlations(
+            data,
+            numeric_columns,
+        )
+
+        outliers = self._outliers(
+            data,
+            numeric_columns,
+        )
+
+        distributions = self._distributions(
+            data,
+            numeric_columns,
+        )
+
+        target_analysis = self._target_analysis(
+            data,
+            resolved_target,
+        )
+
+        drivers = self._drivers(
+            data,
+            resolved_target,
+        )
+
+        kpis = self._kpis(
+            data,
+            numeric_columns,
+        )
+
+        ml_readiness = self._ml_readiness(
+            data,
+            resolved_target,
+            quality,
+        )
+
+        risks = self._risks(
+            data,
+            quality,
+            correlations,
+            outliers,
+            ml_readiness,
+            resolved_target,
+        )
+
+        recommendations = self._recommendations(
+            data,
+            quality,
+            correlations,
+            outliers,
+            ml_readiness,
+            risks,
+            resolved_target,
+        )
+
+        executive_summary = self._executive_summary(
+            data,
+            resolved_target,
+            health,
+            quality,
+            correlations,
+            outliers,
+            risks,
+            ml_readiness,
+        )
+
+        decision_intelligence = (
+            self._decision_intelligence(
+                data,
+                resolved_target,
+                health,
+                correlations,
+                outliers,
+                risks,
+                ml_readiness,
+            )
+        )
+
+        # -----------------------------------------------------
+        # Metadata
+        # -----------------------------------------------------
+
+        metadata = {
+            "engine": "NEXUS AI",
+            "version": self.VERSION,
+            "generated_at": datetime.now(
+                timezone.utc
+            ).isoformat(),
+            "rows": int(len(data)),
+            "columns": int(len(data.columns)),
+            "total_cells": int(
+                len(data) * len(data.columns)
+            ),
+            "target": resolved_target,
+            "original_column_count": int(
+                len(original_columns)
+            ),
+            "memory_mb": round(
+                data.memory_usage(
+                    deep=True
+                ).sum()
+                / 1024
+                / 1024,
+                4,
+            ),
+        }
+
+        # -----------------------------------------------------
+        # FINAL CONTRACT
+        # -----------------------------------------------------
+
+        return {
+            "version": self.VERSION,
+            "metadata": metadata,
+            "health": health,
+            "quality": quality,
+            "schema": schema,
+            "correlations": correlations,
+            "outliers": outliers,
+            "drivers": drivers,
+            "distributions": distributions,
+            "target_analysis": target_analysis,
+            "risks": risks,
+            "kpis": kpis,
+            "ml_readiness": ml_readiness,
+            "executive_summary": executive_summary,
+            "recommendations": recommendations,
+            "decision_intelligence": decision_intelligence,
+            "numeric_columns": numeric_columns,
+            "categorical_columns": categorical_columns,
+            "datetime_columns": datetime_columns,
+        }
+
+    # =========================================================
+    # VALIDATION
+    # =========================================================
+
+    @staticmethod
+    def _validate(
+        df: pd.DataFrame,
+    ) -> None:
+
+        if df is None:
+            raise ValueError(
+                "NEXUS received no dataset."
+            )
+
+        if not isinstance(
+            df,
+            pd.DataFrame,
+        ):
             raise TypeError(
                 "NEXUS expects a pandas DataFrame."
             )
@@ -63,483 +286,135 @@ class AdvancedNexusOrchestrator:
                 "NEXUS received an empty dataset."
             )
 
-        # Work on a copy so the original dataframe
-        # is never unexpectedly modified.
-        data = df.copy()
+        if len(df.columns) == 0:
+            raise ValueError(
+                "Dataset contains no columns."
+            )
 
-        # Clean column names for safer downstream processing.
-        data.columns = [
-            str(column).strip()
-            for column in data.columns
+    # =========================================================
+    # COLUMN NAMES
+    # =========================================================
+
+    @staticmethod
+    def _unique_column_names(
+        columns: list[str],
+    ) -> list[str]:
+
+        seen: dict[str, int] = {}
+        result: list[str] = []
+
+        for column in columns:
+
+            base = column or "Unnamed"
+
+            if base not in seen:
+                seen[base] = 0
+                result.append(base)
+                continue
+
+            seen[base] += 1
+
+            candidate = (
+                f"{base}_{seen[base]}"
+            )
+
+            while candidate in seen:
+                seen[base] += 1
+                candidate = (
+                    f"{base}_{seen[base]}"
+                )
+
+            seen[candidate] = 0
+            result.append(candidate)
+
+        return result
+
+    # =========================================================
+    # TARGET DETECTION
+    # =========================================================
+
+    @classmethod
+    def _resolve_target(
+        cls,
+        df: pd.DataFrame,
+        target: str | None,
+    ) -> str | None:
+
+        if target:
+
+            target_clean = str(
+                target
+            ).strip()
+
+            # Exact match
+            if target_clean in df.columns:
+                return target_clean
+
+            # Case-insensitive match
+            for column in df.columns:
+
+                if (
+                    str(column).lower()
+                    == target_clean.lower()
+                ):
+                    return str(column)
+
+        preferred = [
+            "sales",
+            "revenue",
+            "profit",
+            "income",
+            "amount",
+            "value",
+            "target",
+            "y",
         ]
 
-        # Resolve target safely.
-        resolved_target = self._resolve_target(
-            data,
-            target
-        )
+        for preferred_name in preferred:
 
-        # -----------------------------------------------------
-        # COLUMN TYPES
-        # -----------------------------------------------------
+            for column in df.columns:
 
-        numeric_columns = (
-            data
-            .select_dtypes(
+                if (
+                    str(column).strip().lower()
+                    == preferred_name
+                ):
+                    if pd.api.types.is_numeric_dtype(
+                        df[column]
+                    ):
+                        return str(column)
+
+        numeric = (
+            df.select_dtypes(
                 include=np.number
             )
             .columns
             .tolist()
         )
 
-        categorical_columns = (
-            data
-            .select_dtypes(
-                exclude=np.number
-            )
-            .columns
-            .tolist()
-        )
-
-        datetime_columns = (
-            self._detect_datetime_columns(
-                data
-            )
-        )
-
-        # -----------------------------------------------------
-        # METADATA
-        # -----------------------------------------------------
-
-        metadata = self._metadata(
-            data,
-            resolved_target
-        )
-
-        # -----------------------------------------------------
-        # DATA QUALITY
-        # -----------------------------------------------------
-
-        quality = self._safe_quality_report(
-            data
-        )
-
-        # -----------------------------------------------------
-        # SCHEMA
-        # -----------------------------------------------------
-
-        schema = self._safe_schema(
-            data
-        )
-
-        # -----------------------------------------------------
-        # HEALTH
-        # -----------------------------------------------------
-
-        health = self._health_score(
-            data
-        )
-
-        # -----------------------------------------------------
-        # CORRELATIONS
-        # -----------------------------------------------------
-
-        correlations = self._correlations(
-            data,
-            numeric_columns
-        )
-
-        # -----------------------------------------------------
-        # OUTLIERS
-        # -----------------------------------------------------
-
-        outliers = self._outliers(
-            data,
-            numeric_columns
-        )
-
-        # -----------------------------------------------------
-        # ROOT CAUSE / DRIVERS
-        # -----------------------------------------------------
-
-        drivers: dict[str, Any] = {}
-
-        if resolved_target is not None:
-
-            try:
-
-                drivers = root_cause_analysis(
-                    data,
-                    resolved_target
-                )
-
-            except Exception as error:
-
-                drivers = {
-                    "status": "unavailable",
-                    "target": resolved_target,
-                    "error": str(error)
-                }
-
-        # -----------------------------------------------------
-        # DISTRIBUTIONS
-        # -----------------------------------------------------
-
-        distributions = self._distributions(
-            data,
-            numeric_columns
-        )
-
-        # -----------------------------------------------------
-        # TARGET ANALYSIS
-        # -----------------------------------------------------
-
-        target_analysis = self._target_analysis(
-            data,
-            resolved_target
-        )
-
-        # -----------------------------------------------------
-        # RISKS
-        # -----------------------------------------------------
-
-        risks = self._risks(
-            data,
-            numeric_columns,
-            categorical_columns
-        )
-
-        # -----------------------------------------------------
-        # KPIs
-        # -----------------------------------------------------
-
-        kpis = self._kpis(
-            data,
-            numeric_columns
-        )
-
-        # -----------------------------------------------------
-        # ML READINESS
-        # -----------------------------------------------------
-
-        ml_readiness = self._ml_readiness(
-            data,
-            resolved_target
-        )
-
-        # -----------------------------------------------------
-        # EXECUTIVE SUMMARY
-        # -----------------------------------------------------
-
-        executive_summary = (
-            self._executive_summary(
-                data=data,
-                target=resolved_target,
-                health=health,
-                risks=risks,
-                outliers=outliers,
-                correlations=correlations,
-                target_analysis=target_analysis,
-                ml_readiness=ml_readiness
-            )
-        )
-
-        # -----------------------------------------------------
-        # RECOMMENDATIONS
-        # -----------------------------------------------------
-
-        recommendations = (
-            self._recommendations(
-                data=data,
-                target=resolved_target,
-                health=health,
-                risks=risks,
-                outliers=outliers,
-                correlations=correlations,
-                target_analysis=target_analysis,
-                ml_readiness=ml_readiness
-            )
-        )
-
-        # -----------------------------------------------------
-        # FINAL RESULT
-        # -----------------------------------------------------
-
-        return {
-
-            "version":
-                self.VERSION,
-
-            "metadata":
-                metadata,
-
-            "health":
-                health,
-
-            "quality":
-                quality,
-
-            "schema":
-                schema,
-
-            "correlations":
-                correlations,
-
-            "outliers":
-                outliers,
-
-            "drivers":
-                drivers,
-
-            "distributions":
-                distributions,
-
-            "target_analysis":
-                target_analysis,
-
-            "risks":
-                risks,
-
-            "kpis":
-                kpis,
-
-            "ml_readiness":
-                ml_readiness,
-
-            "executive_summary":
-                executive_summary,
-
-            "recommendations":
-                recommendations,
-
-            "numeric_columns":
-                numeric_columns,
-
-            "categorical_columns":
-                categorical_columns,
-
-            "datetime_columns":
-                datetime_columns,
-        }
-
-    # =========================================================
-    # TARGET DETECTION
-    # =========================================================
-
-    @staticmethod
-    def _resolve_target(
-        df: pd.DataFrame,
-        target: str | None
-    ) -> str | None:
-
-        if target:
-
-            if target in df.columns:
-                return target
-
-            # Case-insensitive matching.
-            target_lower = target.lower()
-
-            for column in df.columns:
-
-                if str(column).lower() == target_lower:
-                    return column
-
-        # Automatic business target detection.
-        preferred_names = [
-
-            "sales",
-            "revenue",
-            "profit",
-            "income",
-            "amount",
-            "target",
-            "y"
-        ]
-
-        for preferred in preferred_names:
-
-            for column in df.columns:
-
-                if str(column).lower() == preferred:
-                    return column
+        if numeric:
+            return str(numeric[0])
 
         return None
 
     # =========================================================
-    # METADATA
-    # =========================================================
-
-    @staticmethod
-    def _metadata(
-        df: pd.DataFrame,
-        target: str | None
-    ) -> dict[str, Any]:
-
-        memory_mb = (
-            df.memory_usage(
-                deep=True
-            ).sum()
-            / 1024
-            / 1024
-        )
-
-        return {
-
-            "rows":
-                int(df.shape[0]),
-
-            "columns":
-                int(df.shape[1]),
-
-            "total_cells":
-                int(
-                    df.shape[0]
-                    * df.shape[1]
-                ),
-
-            "target":
-                target,
-
-            "duplicate_rows":
-                int(
-                    df.duplicated().sum()
-                ),
-
-            "memory_mb":
-                round(
-                    float(memory_mb),
-                    2
-                ),
-
-            "generated_at":
-                datetime.now().isoformat(
-                    timespec="seconds"
-                )
-        }
-
-    # =========================================================
-    # QUALITY
-    # =========================================================
-
-    @staticmethod
-    def _safe_quality_report(
-        df: pd.DataFrame
-    ) -> Any:
-
-        try:
-
-            result = (
-                AdvancedIntelligence
-                .quality_report(df)
-            )
-
-            if isinstance(
-                result,
-                pd.DataFrame
-            ):
-
-                return result.to_dict(
-                    orient="records"
-                )
-
-            return result
-
-        except Exception as error:
-
-            missing = (
-                df.isna()
-                .sum()
-                .sort_values(
-                    ascending=False
-                )
-            )
-
-            return {
-
-                "error":
-                    str(error),
-
-                "missing_values":
-                    missing.to_dict(),
-
-                "duplicate_rows":
-                    int(
-                        df.duplicated().sum()
-                    )
-            }
-
-    # =========================================================
-    # SCHEMA
-    # =========================================================
-
-    @staticmethod
-    def _safe_schema(
-        df: pd.DataFrame
-    ) -> Any:
-
-        try:
-
-            result = (
-                AdvancedIntelligence
-                .schema(df)
-            )
-
-            if isinstance(
-                result,
-                pd.DataFrame
-            ):
-
-                return result.to_dict(
-                    orient="records"
-                )
-
-            return result
-
-        except Exception:
-
-            schema = []
-
-            for column in df.columns:
-
-                schema.append({
-
-                    "column":
-                        column,
-
-                    "dtype":
-                        str(
-                            df[column].dtype
-                        ),
-
-                    "missing":
-                        int(
-                            df[column]
-                            .isna()
-                            .sum()
-                        ),
-
-                    "unique":
-                        int(
-                            df[column]
-                            .nunique(
-                                dropna=True
-                            )
-                        )
-                })
-
-            return schema
-
-    # =========================================================
-    # DATETIME DETECTION
+    # DATE DETECTION
     # =========================================================
 
     @staticmethod
     def _detect_datetime_columns(
-        df: pd.DataFrame
+        df: pd.DataFrame,
     ) -> list[str]:
 
-        detected = []
+        dates: list[str] = []
+
+        keywords = (
+            "date",
+            "time",
+            "timestamp",
+            "year",
+            "month",
+            "day",
+        )
 
         for column in df.columns:
 
@@ -548,144 +423,332 @@ class AdvancedNexusOrchestrator:
             if pd.api.types.is_datetime64_any_dtype(
                 series
             ):
-
-                detected.append(column)
+                dates.append(str(column))
                 continue
 
-            if (
-                series.dtype == "object"
-                or
-                pd.api.types.is_string_dtype(
-                    series
-                )
+            name = str(
+                column
+            ).lower()
+
+            if not any(
+                keyword in name
+                for keyword in keywords
             ):
+                continue
 
-                sample = (
-                    series
-                    .dropna()
-                    .astype(str)
-                    .head(100)
-                )
+            converted = pd.to_datetime(
+                series,
+                errors="coerce",
+            )
 
-                if sample.empty:
-                    continue
+            if (
+                len(series) > 0
+                and converted.notna().mean()
+                >= 0.70
+            ):
+                dates.append(str(column))
 
-                try:
-
-                    parsed = pd.to_datetime(
-                        sample,
-                        errors="coerce",
-                        format="mixed"
-                    )
-
-                    valid_ratio = (
-                        parsed.notna().mean()
-                    )
-
-                    if valid_ratio >= 0.80:
-                        detected.append(
-                            column
-                        )
-
-                except Exception:
-                    continue
-
-        return detected
+        return dates
 
     # =========================================================
-    # HEALTH SCORE
+    # QUALITY
     # =========================================================
 
     @staticmethod
-    def _health_score(
-        df: pd.DataFrame
+    def _quality(
+        df: pd.DataFrame,
+        numeric_columns: list[str],
+        categorical_columns: list[str],
+        datetime_columns: list[str],
     ) -> dict[str, Any]:
 
-        total_cells = (
-            df.shape[0]
-            * df.shape[1]
+        rows = len(df)
+        columns = len(df.columns)
+
+        total_cells = rows * columns
+
+        missing_cells = int(
+            df.isna().sum().sum()
         )
 
-        if total_cells == 0:
+        duplicate_rows = int(
+            df.duplicated().sum()
+        )
 
-            return {
-                "score": 0,
-                "status": "Critical",
-                "missing_pct": 100,
-                "duplicate_pct": 0
-            }
-
-        missing_pct = (
-            df.isna().sum().sum()
+        missing_percentage = (
+            missing_cells
             / total_cells
             * 100
+            if total_cells
+            else 0.0
         )
 
-        duplicate_pct = (
-            df.duplicated().mean()
+        duplicate_percentage = (
+            duplicate_rows
+            / rows
             * 100
-            if len(df)
-            else 0
+            if rows
+            else 0.0
         )
 
-        score = 100
+        constant_columns = [
+            str(column)
+            for column in df.columns
+            if df[column].nunique(
+                dropna=False
+            ) <= 1
+        ]
+
+        high_cardinality = []
+
+        for column in df.columns:
+
+            unique_count = df[column].nunique(
+                dropna=True
+            )
+
+            if (
+                rows >= 20
+                and unique_count / rows >= 0.95
+                and not pd.api.types.is_numeric_dtype(
+                    df[column]
+                )
+            ):
+                high_cardinality.append(
+                    str(column)
+                )
+
+        score = 100.0
 
         score -= min(
-            missing_pct * 0.70,
-            50
+            missing_percentage * 0.8,
+            50,
         )
 
         score -= min(
-            duplicate_pct * 0.30,
-            20
+            duplicate_percentage * 0.5,
+            25,
+        )
+
+        score -= min(
+            len(constant_columns) * 5,
+            15,
         )
 
         score = max(
-            0,
+            0.0,
             min(
-                100,
-                score
+                100.0,
+                score,
+            ),
+        )
+
+        warnings: list[str] = []
+
+        if missing_percentage > 0:
+            warnings.append(
+                f"{missing_percentage:.2f}% "
+                "of cells contain missing values."
+            )
+
+        if duplicate_rows:
+            warnings.append(
+                f"{duplicate_rows:,} duplicate rows detected."
+            )
+
+        if constant_columns:
+            warnings.append(
+                "Constant columns detected: "
+                + ", ".join(
+                    constant_columns
+                )
+            )
+
+        if high_cardinality:
+            warnings.append(
+                "High-cardinality columns detected: "
+                + ", ".join(
+                    high_cardinality
+                )
+            )
+
+        if rows < 30:
+            warnings.append(
+                "Small dataset: statistical and ML "
+                "conclusions may have low confidence."
+            )
+
+        return {
+            "score": round(score, 2),
+            "rows": rows,
+            "columns": columns,
+            "missing_cells": missing_cells,
+            "missing_percentage": round(
+                missing_percentage,
+                4,
+            ),
+            "duplicate_rows": duplicate_rows,
+            "duplicate_percentage": round(
+                duplicate_percentage,
+                4,
+            ),
+            "constant_columns": constant_columns,
+            "high_cardinality_columns": high_cardinality,
+            "numeric_columns": len(
+                numeric_columns
+            ),
+            "categorical_columns": len(
+                categorical_columns
+            ),
+            "datetime_columns": len(
+                datetime_columns
+            ),
+            "warnings": warnings,
+        }
+
+    # =========================================================
+    # HEALTH
+    # =========================================================
+
+    @staticmethod
+    def _health(
+        df: pd.DataFrame,
+        quality: dict[str, Any],
+    ) -> dict[str, Any]:
+
+        score = float(
+            quality.get(
+                "score",
+                0,
             )
         )
 
         if score >= 90:
             status = "Excellent"
 
-        elif score >= 75:
-            status = "Healthy"
+        elif score >= 80:
+            status = "Good"
+
+        elif score >= 70:
+            status = "Fair"
 
         elif score >= 60:
-            status = "Needs Attention"
-
-        elif score >= 40:
             status = "Poor"
 
         else:
             status = "Critical"
 
         return {
-
-            "score":
-                round(
-                    float(score),
-                    2
-                ),
-
-            "status":
-                status,
-
-            "missing_pct":
-                round(
-                    float(missing_pct),
-                    2
-                ),
-
-            "duplicate_pct":
-                round(
-                    float(duplicate_pct),
-                    2
-                )
+            "score": round(score, 2),
+            "status": status,
+            "missing_pct": quality.get(
+                "missing_percentage",
+                0,
+            ),
+            "duplicate_pct": quality.get(
+                "duplicate_percentage",
+                0,
+            ),
         }
+
+    # =========================================================
+    # SCHEMA
+    # =========================================================
+
+    @staticmethod
+    def _schema(
+        df: pd.DataFrame,
+        numeric_columns: list[str],
+        categorical_columns: list[str],
+        datetime_columns: list[str],
+    ) -> list[dict[str, Any]]:
+
+        numeric_set = set(
+            numeric_columns
+        )
+
+        categorical_set = set(
+            categorical_columns
+        )
+
+        datetime_set = set(
+            datetime_columns
+        )
+
+        output = []
+
+        for column in df.columns:
+
+            name = str(column)
+
+            if name in datetime_set:
+                role = "date"
+
+            elif name in numeric_set:
+                role = "numeric"
+
+            elif name in categorical_set:
+                role = "categorical"
+
+            else:
+                role = "other"
+
+            series = df[column]
+
+            sample_values = (
+                series
+                .dropna()
+                .head(3)
+                .tolist()
+            )
+
+            output.append(
+                {
+                    "column": name,
+                    "dtype": str(
+                        series.dtype
+                    ),
+                    "role": role,
+                    "missing": int(
+                        series.isna().sum()
+                    ),
+                    "missing_pct": round(
+                        series.isna().mean()
+                        * 100,
+                        4,
+                    ),
+                    "unique": int(
+                        series.nunique(
+                            dropna=True
+                        )
+                    ),
+                    "unique_pct": round(
+                        (
+                            series.nunique(
+                                dropna=True
+                            )
+                            / max(
+                                len(df),
+                                1,
+                            )
+                        )
+                        * 100,
+                        4,
+                    ),
+                    "constant": bool(
+                        series.nunique(
+                            dropna=False
+                        )
+                        <= 1
+                    ),
+                    "sample": ", ".join(
+                        str(value)
+                        for value in sample_values
+                    ),
+                }
+            )
+
+        return output
 
     # =========================================================
     # CORRELATIONS
@@ -694,96 +757,98 @@ class AdvancedNexusOrchestrator:
     @staticmethod
     def _correlations(
         df: pd.DataFrame,
-        numeric_columns: list[str]
+        numeric_columns: list[str],
     ) -> pd.DataFrame:
 
+        columns = [
+            "feature_a",
+            "feature_b",
+            "correlation",
+            "abs_correlation",
+            "strength",
+        ]
+
         if len(numeric_columns) < 2:
-
             return pd.DataFrame(
-                columns=[
-                    "feature_a",
-                    "feature_b",
-                    "correlation",
-                    "abs_correlation"
+                columns=columns
+            )
+
+        matrix = df[
+            numeric_columns
+        ].corr()
+
+        rows = []
+
+        for i, feature_a in enumerate(
+            numeric_columns
+        ):
+
+            for feature_b in numeric_columns[
+                i + 1:
+            ]:
+
+                value = matrix.loc[
+                    feature_a,
+                    feature_b,
                 ]
+
+                if pd.isna(value):
+                    continue
+
+                value = float(value)
+                absolute = abs(value)
+
+                if absolute >= 0.80:
+                    strength = "Very Strong"
+
+                elif absolute >= 0.60:
+                    strength = "Strong"
+
+                elif absolute >= 0.40:
+                    strength = "Moderate"
+
+                elif absolute >= 0.20:
+                    strength = "Weak"
+
+                else:
+                    strength = "Very Weak"
+
+                rows.append(
+                    {
+                        "feature_a": str(
+                            feature_a
+                        ),
+                        "feature_b": str(
+                            feature_b
+                        ),
+                        "correlation": round(
+                            value,
+                            4,
+                        ),
+                        "abs_correlation": round(
+                            absolute,
+                            4,
+                        ),
+                        "strength": strength,
+                    }
+                )
+
+        if not rows:
+            return pd.DataFrame(
+                columns=columns
             )
 
-        try:
-
-            corr = (
-                df[numeric_columns]
-                .corr(
-                    numeric_only=True
-                )
+        return (
+            pd.DataFrame(rows)
+            .sort_values(
+                "abs_correlation",
+                ascending=False,
             )
-
-            records = []
-
-            for i, first in enumerate(
-                numeric_columns
-            ):
-
-                for second in numeric_columns[
-                    i + 1:
-                ]:
-
-                    value = corr.loc[
-                        first,
-                        second
-                    ]
-
-                    if pd.isna(value):
-                        continue
-
-                    records.append({
-
-                        "feature_a":
-                            first,
-
-                        "feature_b":
-                            second,
-
-                        "correlation":
-                            round(
-                                float(value),
-                                4
-                            ),
-
-                        "abs_correlation":
-                            round(
-                                abs(
-                                    float(value)
-                                ),
-                                4
-                            )
-                    })
-
-            if not records:
-
-                return pd.DataFrame(
-                    columns=[
-                        "feature_a",
-                        "feature_b",
-                        "correlation",
-                        "abs_correlation"
-                    ]
-                )
-
-            return (
-                pd.DataFrame(records)
-                .sort_values(
-                    "abs_correlation",
-                    ascending=False
-                )
-                .head(30)
-                .reset_index(
-                    drop=True
-                )
+            .head(30)
+            .reset_index(
+                drop=True
             )
-
-        except Exception:
-
-            return pd.DataFrame()
+        )
 
     # =========================================================
     # OUTLIERS
@@ -792,103 +857,82 @@ class AdvancedNexusOrchestrator:
     @staticmethod
     def _outliers(
         df: pd.DataFrame,
-        numeric_columns: list[str]
+        numeric_columns: list[str],
     ) -> dict[str, Any]:
 
-        results = {}
-
-        total_outliers = 0
+        output: dict[str, Any] = {}
 
         for column in numeric_columns:
 
             series = pd.to_numeric(
                 df[column],
-                errors="coerce"
-            ).dropna()
-
-            if len(series) < 4:
-
-                results[column] = {
-                    "count": 0,
-                    "percentage": 0,
-                    "lower_bound": None,
-                    "upper_bound": None
-                }
-
-                continue
-
-            q1 = series.quantile(
-                0.25
+                errors="coerce",
             )
 
-            q3 = series.quantile(
-                0.75
+            valid = series.replace(
+                [np.inf, -np.inf],
+                np.nan,
+            ).dropna()
+
+            if len(valid) < 4:
+                continue
+
+            q1 = float(
+                valid.quantile(0.25)
+            )
+
+            q3 = float(
+                valid.quantile(0.75)
             )
 
             iqr = q3 - q1
 
-            if iqr == 0:
+            if abs(iqr) < 1e-12:
+                continue
 
-                count = 0
-                lower = q1
-                upper = q3
+            lower = q1 - 1.5 * iqr
+            upper = q3 + 1.5 * iqr
 
-            else:
+            mask = (
+                (series < lower)
+                | (series > upper)
+            )
 
-                lower = (
-                    q1 - 1.5 * iqr
-                )
+            indices = (
+                df.index[mask]
+                .tolist()
+            )
 
-                upper = (
-                    q3 + 1.5 * iqr
-                )
-
-                mask = (
-                    (series < lower)
-                    |
-                    (series > upper)
-                )
-
-                count = int(
-                    mask.sum()
-                )
-
-            total_outliers += count
-
-            results[column] = {
-
-                "count":
-                    count,
-
-                "percentage":
-                    round(
-                        count
-                        / len(series)
-                        * 100,
-                        2
-                    ),
-
-                "lower_bound":
-                    round(
-                        float(lower),
-                        4
-                    ),
-
-                "upper_bound":
-                    round(
-                        float(upper),
-                        4
+            output[str(column)] = {
+                "count": int(
+                    len(indices)
+                ),
+                "percentage": round(
+                    len(indices)
+                    / max(len(df), 1)
+                    * 100,
+                    2,
+                ),
+                "lower_bound": round(
+                    lower,
+                    6,
+                ),
+                "upper_bound": round(
+                    upper,
+                    6,
+                ),
+                "indices": [
+                    int(index)
+                    if isinstance(
+                        index,
+                        (np.integer, int),
                     )
+                    else str(index)
+                    for index in indices[:500]
+                ],
             }
 
-        return {
-
-            "total_outliers":
-                total_outliers,
-
-            "by_column":
-                results
-        }
+        return output
 
     # =========================================================
     # DISTRIBUTIONS
@@ -897,83 +941,63 @@ class AdvancedNexusOrchestrator:
     @staticmethod
     def _distributions(
         df: pd.DataFrame,
-        numeric_columns: list[str]
+        numeric_columns: list[str],
     ) -> dict[str, Any]:
 
-        distributions = {}
+        output = {}
 
         for column in numeric_columns:
 
             series = pd.to_numeric(
                 df[column],
-                errors="coerce"
+                errors="coerce",
+            )
+
+            series = series.replace(
+                [np.inf, -np.inf],
+                np.nan,
             ).dropna()
 
             if series.empty:
                 continue
 
-            skew = float(
-                series.skew()
+            mean = float(
+                series.mean()
             )
 
-            if skew > 1:
-                shape = "Highly Right-Skewed"
+            std = float(
+                series.std()
+            )
 
-            elif skew > 0.5:
-                shape = "Right-Skewed"
-
-            elif skew < -1:
-                shape = "Highly Left-Skewed"
-
-            elif skew < -0.5:
-                shape = "Left-Skewed"
-
-            else:
-                shape = "Approximately Symmetric"
-
-            distributions[column] = {
-
-                "mean":
-                    round(
-                        float(series.mean()),
-                        4
-                    ),
-
-                "median":
-                    round(
-                        float(series.median()),
-                        4
-                    ),
-
-                "std":
-                    round(
-                        float(series.std()),
-                        4
-                    ),
-
-                "min":
-                    round(
-                        float(series.min()),
-                        4
-                    ),
-
-                "max":
-                    round(
-                        float(series.max()),
-                        4
-                    ),
-
-                "skewness":
-                    round(
-                        skew,
-                        4
-                    ),
-
-                "distribution":
-                    shape
+            output[str(column)] = {
+                "count": int(
+                    series.count()
+                ),
+                "mean": mean,
+                "median": float(
+                    series.median()
+                ),
+                "std": std,
+                "min": float(
+                    series.min()
+                ),
+                "max": float(
+                    series.max()
+                ),
+                "q25": float(
+                    series.quantile(0.25)
+                ),
+                "q75": float(
+                    series.quantile(0.75)
+                ),
+                "cv": (
+                    std / abs(mean)
+                    if mean != 0
+                    else None
+                ),
             }
 
-        return distributions
+        return output
 
     # =========================================================
     # TARGET ANALYSIS
@@ -982,334 +1006,156 @@ class AdvancedNexusOrchestrator:
     @staticmethod
     def _target_analysis(
         df: pd.DataFrame,
-        target: str | None
+        target: str | None,
     ) -> dict[str, Any]:
 
-        if target is None:
-
+        if (
+            target is None
+            or target not in df.columns
+        ):
             return {
-
-                "available":
-                    False,
-
-                "target":
-                    None,
-
-                "reason":
-                    "No target column detected."
+                "available": False,
+                "target": None,
             }
 
-        if target not in df.columns:
+        series = pd.to_numeric(
+            df[target],
+            errors="coerce",
+        )
 
+        valid = series.replace(
+            [np.inf, -np.inf],
+            np.nan,
+        ).dropna()
+
+        if valid.empty:
             return {
-
-                "available":
-                    False,
-
-                "target":
-                    target
+                "available": False,
+                "target": target,
+                "reason": (
+                    "Target contains no valid "
+                    "numeric observations."
+                ),
             }
 
-        series = df[target]
-
-        result = {
-
-            "available":
-                True,
-
-            "target":
-                target,
-
-            "dtype":
-                str(series.dtype),
-
-            "missing":
-                int(series.isna().sum()),
-
-            "unique":
-                int(
-                    series.nunique(
-                        dropna=True
-                    )
-                )
+        return {
+            "available": True,
+            "target": target,
+            "count": int(
+                valid.count()
+            ),
+            "mean": float(
+                valid.mean()
+            ),
+            "median": float(
+                valid.median()
+            ),
+            "std": float(
+                valid.std()
+            ),
+            "min": float(
+                valid.min()
+            ),
+            "max": float(
+                valid.max()
+            ),
+            "q25": float(
+                valid.quantile(0.25)
+            ),
+            "q75": float(
+                valid.quantile(0.75)
+            ),
         }
 
-        if pd.api.types.is_numeric_dtype(
-            series
-        ):
-
-            numeric = pd.to_numeric(
-                series,
-                errors="coerce"
-            ).dropna()
-
-            if not numeric.empty:
-
-                result.update({
-
-                    "mean":
-                        float(
-                            numeric.mean()
-                        ),
-
-                    "median":
-                        float(
-                            numeric.median()
-                        ),
-
-                    "min":
-                        float(
-                            numeric.min()
-                        ),
-
-                    "max":
-                        float(
-                            numeric.max()
-                        ),
-
-                    "std":
-                        float(
-                            numeric.std()
-                        )
-                })
-
-        else:
-
-            value_counts = (
-                series
-                .value_counts(
-                    dropna=True
-                )
-                .head(10)
-            )
-
-            result["top_values"] = (
-                value_counts
-                .to_dict()
-            )
-
-        return result
-
     # =========================================================
-    # RISKS
+    # DRIVER ANALYSIS
     # =========================================================
 
     @staticmethod
-    def _risks(
+    def _drivers(
         df: pd.DataFrame,
-        numeric_columns: list[str],
-        categorical_columns: list[str]
-    ) -> list[dict[str, Any]]:
+        target: str | None,
+    ) -> dict[str, Any]:
 
-        risks = []
+        if (
+            target is None
+            or target not in df.columns
+        ):
+            return {
+                "available": False,
+                "target": target,
+                "drivers": [],
+            }
 
-        # Missing data.
-        for column in df.columns:
-
-            missing_pct = (
-                df[column]
-                .isna()
-                .mean()
-                * 100
-            )
-
-            if missing_pct >= 30:
-
-                risks.append({
-
-                    "type":
-                        "Data Quality",
-
-                    "severity":
-                        "High",
-
-                    "column":
-                        column,
-
-                    "message":
-                        f"{missing_pct:.1f}% "
-                        "of values are missing."
-                })
-
-            elif missing_pct >= 10:
-
-                risks.append({
-
-                    "type":
-                        "Data Quality",
-
-                    "severity":
-                        "Medium",
-
-                    "column":
-                        column,
-
-                    "message":
-                        f"{missing_pct:.1f}% "
-                        "of values are missing."
-                })
-
-        # Duplicate rows.
-        duplicate_count = int(
-            df.duplicated().sum()
+        target_series = pd.to_numeric(
+            df[target],
+            errors="coerce",
         )
 
-        if duplicate_count > 0:
+        rows = []
 
-            risks.append({
+        for column in df.select_dtypes(
+            include=np.number
+        ).columns:
 
-                "type":
-                    "Data Quality",
+            if column == target:
+                continue
 
-                "severity":
-                    "Medium",
-
-                "column":
-                    None,
-
-                "message":
-                    f"{duplicate_count:,} "
-                    "duplicate rows detected."
-            })
-
-        # Numeric outlier risk.
-        for column in numeric_columns:
-
-            series = pd.to_numeric(
+            feature = pd.to_numeric(
                 df[column],
-                errors="coerce"
+                errors="coerce",
+            )
+
+            pair = pd.concat(
+                [
+                    feature,
+                    target_series,
+                ],
+                axis=1,
             ).dropna()
 
-            if len(series) < 4:
+            if len(pair) < 3:
                 continue
 
-            q1 = series.quantile(
-                0.25
+            correlation = pair.iloc[
+                :, 0
+            ].corr(
+                pair.iloc[:, 1]
             )
 
-            q3 = series.quantile(
-                0.75
-            )
-
-            iqr = q3 - q1
-
-            if iqr <= 0:
+            if pd.isna(correlation):
                 continue
 
-            lower = (
-                q1 - 1.5 * iqr
-            )
-
-            upper = (
-                q3 + 1.5 * iqr
-            )
-
-            count = int(
-                (
-                    (series < lower)
-                    |
-                    (series > upper)
-                ).sum()
-            )
-
-            percentage = (
-                count
-                / len(series)
-                * 100
-            )
-
-            if percentage >= 10:
-
-                risks.append({
-
-                    "type":
-                        "Outlier",
-
-                    "severity":
-                        "High",
-
-                    "column":
-                        column,
-
-                    "message":
-                        f"{percentage:.1f}% "
-                        "of observations are "
-                        "statistical outliers."
-                })
-
-            elif percentage >= 5:
-
-                risks.append({
-
-                    "type":
-                        "Outlier",
-
-                    "severity":
-                        "Medium",
-
-                    "column":
-                        column,
-
-                    "message":
-                        f"{percentage:.1f}% "
-                        "of observations are "
-                        "statistical outliers."
-                })
-
-        # High-cardinality categorical fields.
-        for column in categorical_columns:
-
-            unique_count = (
-                df[column]
-                .nunique(
-                    dropna=True
-                )
-            )
-
-            if (
-                len(df) > 0
-                and
-                unique_count
-                / len(df)
-                > 0.90
-            ):
-
-                risks.append({
-
-                    "type":
-                        "Cardinality",
-
-                    "severity":
-                        "Low",
-
-                    "column":
-                        column,
-
-                    "message":
-                        "Very high cardinality "
-                        "categorical field."
-                })
-
-        # Sort by severity.
-        priority = {
-
-            "Critical": 0,
-            "High": 1,
-            "Medium": 2,
-            "Low": 3
-        }
-
-        risks.sort(
-            key=lambda item:
-                priority.get(
-                    item.get(
-                        "severity"
+            rows.append(
+                {
+                    "feature": str(
+                        column
                     ),
-                    99
-                )
+                    "correlation": round(
+                        float(correlation),
+                        4,
+                    ),
+                    "abs_correlation": round(
+                        abs(
+                            float(correlation)
+                        ),
+                        4,
+                    ),
+                }
+            )
+
+        rows.sort(
+            key=lambda item: item[
+                "abs_correlation"
+            ],
+            reverse=True,
         )
 
-        return risks[:50]
+        return {
+            "available": True,
+            "target": target,
+            "drivers": rows[:20],
+        }
 
     # =========================================================
     # KPI ENGINE
@@ -1318,61 +1164,79 @@ class AdvancedNexusOrchestrator:
     @staticmethod
     def _kpis(
         df: pd.DataFrame,
-        numeric_columns: list[str]
+        numeric_columns: list[str],
     ) -> dict[str, Any]:
 
-        kpis = {}
+        output = {}
+
+        preferred = [
+            "sales",
+            "revenue",
+            "profit",
+            "income",
+            "amount",
+            "quantity",
+            "units",
+        ]
+
+        ordered = []
+
+        for preferred_name in preferred:
+
+            for column in numeric_columns:
+
+                if (
+                    column.lower()
+                    == preferred_name
+                    and column not in ordered
+                ):
+                    ordered.append(column)
 
         for column in numeric_columns:
 
+            if column not in ordered:
+                ordered.append(column)
+
+        for column in ordered[:15]:
+
             series = pd.to_numeric(
                 df[column],
-                errors="coerce"
+                errors="coerce",
+            ).replace(
+                [np.inf, -np.inf],
+                np.nan,
             ).dropna()
 
             if series.empty:
                 continue
 
-            kpis[column] = {
-
-                "sum":
-                    round(
-                        float(series.sum()),
-                        2
-                    ),
-
-                "average":
-                    round(
-                        float(series.mean()),
-                        2
-                    ),
-
-                "median":
-                    round(
-                        float(series.median()),
-                        2
-                    ),
-
-                "min":
-                    round(
-                        float(series.min()),
-                        2
-                    ),
-
-                "max":
-                    round(
-                        float(series.max()),
-                        2
-                    ),
-
-                "growth_proxy_pct":
-                    DecisionEngineHelper
-                    .growth_proxy(
-                        series
-                    )
+            output[column] = {
+                "sum": round(
+                    float(series.sum()),
+                    4,
+                ),
+                "average": round(
+                    float(series.mean()),
+                    4,
+                ),
+                "median": round(
+                    float(series.median()),
+                    4,
+                ),
+                "min": round(
+                    float(series.min()),
+                    4,
+                ),
+                "max": round(
+                    float(series.max()),
+                    4,
+                ),
+                "count": int(
+                    series.count()
+                ),
             }
 
-        return kpis
+        return output
 
     # =========================================================
     # ML READINESS
@@ -1381,224 +1245,229 @@ class AdvancedNexusOrchestrator:
     @staticmethod
     def _ml_readiness(
         df: pd.DataFrame,
-        target: str | None
+        target: str | None,
+        quality: dict[str, Any],
     ) -> dict[str, Any]:
 
         rows = len(df)
-        columns = len(df.columns)
 
-        missing_pct = (
-            df.isna()
-            .mean()
-            .mean()
-            * 100
-            if columns
-            else 100
+        numeric_count = len(
+            df.select_dtypes(
+                include=np.number
+            ).columns
         )
 
-        duplicate_pct = (
-            df.duplicated().mean()
-            * 100
-            if rows
-            else 0
+        categorical_count = len(
+            df.select_dtypes(
+                include=[
+                    "object",
+                    "category",
+                    "string",
+                    "bool",
+                ]
+            ).columns
         )
 
-        score = 100
+        score = 0
 
-        score -= min(
-            missing_pct,
-            40
-        )
+        if rows >= 1000:
+            score += 35
+        elif rows >= 100:
+            score += 30
+        elif rows >= 30:
+            score += 20
+        elif rows >= 10:
+            score += 10
 
-        score -= min(
-            duplicate_pct * 0.5,
-            15
-        )
+        if numeric_count >= 3:
+            score += 25
+        elif numeric_count >= 1:
+            score += 15
 
-        if rows < 100:
-            score -= 20
+        if categorical_count >= 1:
+            score += 15
 
-        elif rows < 500:
-            score -= 10
+        if target is not None:
+            score += 15
 
-        if target is None:
-            score -= 15
-
-        score = max(
+        if quality.get(
+            "missing_percentage",
             0,
-            min(
-                100,
-                score
-            )
+        ) <= 5:
+            score += 10
+
+        score = min(
+            100,
+            score,
         )
 
         if score >= 80:
             status = "Ready"
-
         elif score >= 60:
-            status = "Mostly Ready"
-
-        elif score >= 40:
+            status = "Conditionally Ready"
+        else:
             status = "Needs Preparation"
 
-        else:
-            status = "Not Ready"
-
         return {
-
-            "score":
-                round(
-                    float(score),
-                    2
-                ),
-
-            "status":
-                status,
-
-            "rows":
-                rows,
-
-            "features":
-                max(
-                    columns - 1,
-                    0
-                ),
-
-            "target":
-                target,
-
-            "missing_pct":
-                round(
-                    float(missing_pct),
-                    2
-                ),
-
-            "duplicate_pct":
-                round(
-                    float(duplicate_pct),
-                    2
-                )
+            "score": int(score),
+            "status": status,
+            "rows": int(rows),
+            "features": int(
+                len(df.columns)
+            ),
+            "numeric_features": int(
+                numeric_count
+            ),
+            "categorical_features": int(
+                categorical_count
+            ),
+            "target": target,
+            "ready_for_ml": bool(
+                score >= 60
+                and target is not None
+            ),
         }
 
     # =========================================================
-    # EXECUTIVE SUMMARY
+    # RISK ENGINE
     # =========================================================
 
     @staticmethod
-    def _executive_summary(
-        data: pd.DataFrame,
-        target: str | None,
-        health: dict[str, Any],
-        risks: list[dict[str, Any]],
-        outliers: dict[str, Any],
+    def _risks(
+        df: pd.DataFrame,
+        quality: dict[str, Any],
         correlations: pd.DataFrame,
-        target_analysis: dict[str, Any],
-        ml_readiness: dict[str, Any]
-    ) -> dict[str, Any]:
+        outliers: dict[str, Any],
+        ml_readiness: dict[str, Any],
+        target: str | None,
+    ) -> list[dict[str, Any]]:
 
-        high_risks = sum(
+        risks = []
 
-            1
-            for risk in risks
-            if risk.get("severity")
-            in {"Critical", "High"}
+        missing_pct = float(
+            quality.get(
+                "missing_percentage",
+                0,
+            )
         )
 
-        summary = []
-
-        summary.append(
-
-            f"Dataset contains "
-            f"{len(data):,} rows and "
-            f"{len(data.columns):,} columns."
+        duplicate_pct = float(
+            quality.get(
+                "duplicate_percentage",
+                0,
+            )
         )
 
-        summary.append(
+        if missing_pct >= 10:
 
-            f"Data health score is "
-            f"{health.get('score', 0):.1f}/100 "
-            f"({health.get('status', 'Unknown')})."
-        )
-
-        if target:
-
-            summary.append(
-
-                f"Primary analytical target: "
-                f"{target}."
+            risks.append(
+                {
+                    "type": "Data Quality",
+                    "severity": "HIGH",
+                    "message": (
+                        f"{missing_pct:.2f}% "
+                        "missing data detected."
+                    ),
+                }
             )
 
-        if high_risks:
+        elif missing_pct > 0:
 
-            summary.append(
-
-                f"{high_risks} high-priority "
-                "risk(s) require attention."
+            risks.append(
+                {
+                    "type": "Data Quality",
+                    "severity": "MEDIUM",
+                    "message": (
+                        f"{missing_pct:.2f}% "
+                        "missing data detected."
+                    ),
+                }
             )
 
-        else:
+        if duplicate_pct > 5:
 
-            summary.append(
-                "No critical data risks "
-                "were detected."
+            risks.append(
+                {
+                    "type": "Duplicate Records",
+                    "severity": "MEDIUM",
+                    "message": (
+                        f"{duplicate_pct:.2f}% "
+                        "of rows are duplicates."
+                    ),
+                }
             )
 
-        total_outliers = outliers.get(
-            "total_outliers",
-            0
+        total_outliers = sum(
+            int(item.get("count", 0))
+            for item in outliers.values()
         )
 
-        if total_outliers:
+        if total_outliers > 0:
 
-            summary.append(
-
-                f"{total_outliers:,} "
-                "potential outlier observations "
-                "were detected."
+            risks.append(
+                {
+                    "type": "Anomaly",
+                    "severity": "MEDIUM",
+                    "message": (
+                        f"{total_outliers:,} "
+                        "potential outlier observations detected."
+                    ),
+                }
             )
 
         if not correlations.empty:
 
             strongest = correlations.iloc[0]
 
-            summary.append(
+            if float(
+                strongest[
+                    "abs_correlation"
+                ]
+            ) >= 0.90:
 
-                f"Strongest numeric relationship: "
-                f"{strongest['feature_a']} ↔ "
-                f"{strongest['feature_b']} "
-                f"({strongest['correlation']:.2f})."
+                risks.append(
+                    {
+                        "type": "Feature Dependency",
+                        "severity": "MEDIUM",
+                        "message": (
+                            f"{strongest['feature_a']} and "
+                            f"{strongest['feature_b']} "
+                            "have an extremely strong "
+                            "numeric relationship."
+                        ),
+                    }
+                )
+
+        if target is None:
+
+            risks.append(
+                {
+                    "type": "Target Definition",
+                    "severity": "LOW",
+                    "message": (
+                        "No explicit analytical target "
+                        "was supplied."
+                    ),
+                }
             )
 
-        return {
+        if ml_readiness.get(
+            "score",
+            0,
+        ) < 60:
 
-            "headline":
-                (
-                    "NEXUS AI completed "
-                    "an autonomous dataset "
-                    "intelligence assessment."
-                ),
+            risks.append(
+                {
+                    "type": "ML Readiness",
+                    "severity": "MEDIUM",
+                    "message": (
+                        "Dataset requires additional "
+                        "preparation before reliable ML modeling."
+                    ),
+                }
+            )
 
-            "summary":
-                " ".join(summary),
-
-            "high_priority_risks":
-                high_risks,
-
-            "target":
-                target,
-
-            "health_score":
-                health.get(
-                    "score",
-                    0
-                ),
-
-            "ml_readiness":
-                ml_readiness.get(
-                    "status",
-                    "Unknown"
-                )
-        }
+        return risks
 
     # =========================================================
     # RECOMMENDATIONS
@@ -1606,209 +1475,316 @@ class AdvancedNexusOrchestrator:
 
     @staticmethod
     def _recommendations(
-        data: pd.DataFrame,
-        target: str | None,
-        health: dict[str, Any],
-        risks: list[dict[str, Any]],
-        outliers: dict[str, Any],
+        df: pd.DataFrame,
+        quality: dict[str, Any],
         correlations: pd.DataFrame,
-        target_analysis: dict[str, Any],
-        ml_readiness: dict[str, Any]
+        outliers: dict[str, Any],
+        ml_readiness: dict[str, Any],
+        risks: list[dict[str, Any]],
+        target: str | None,
     ) -> list[dict[str, Any]]:
 
         recommendations = []
 
-        # Health recommendation.
-        if health.get(
-            "missing_pct",
-            0
-        ) > 10:
-
-            recommendations.append({
-
-                "priority":
-                    "High",
-
-                "category":
-                    "Data Quality",
-
-                "action":
-                    "Investigate and treat "
-                    "missing values before "
-                    "advanced modeling."
-            })
-
-        # Duplicate recommendation.
-        if health.get(
-            "duplicate_pct",
-            0
-        ) > 2:
-
-            recommendations.append({
-
-                "priority":
-                    "Medium",
-
-                "category":
-                    "Data Quality",
-
-                "action":
-                    "Review duplicate records "
-                    "and establish a deduplication "
-                    "rule."
-            })
-
-        # Outlier recommendation.
-        if outliers.get(
-            "total_outliers",
-            0
+        if quality.get(
+            "missing_percentage",
+            0,
         ) > 0:
 
-            recommendations.append({
+            recommendations.append(
+                {
+                    "priority": "High",
+                    "category": "Data Quality",
+                    "action": (
+                        "Investigate missing values and "
+                        "apply an appropriate treatment strategy."
+                    ),
+                }
+            )
 
-                "priority":
-                    "Medium",
+        if quality.get(
+            "duplicate_rows",
+            0,
+        ) > 0:
 
-                "category":
-                    "Anomaly Detection",
+            recommendations.append(
+                {
+                    "priority": "Medium",
+                    "category": "Data Quality",
+                    "action": (
+                        "Validate duplicate records before "
+                        "removing or aggregating them."
+                    ),
+                }
+            )
 
-                "action":
-                    "Investigate detected outliers "
-                    "before using sensitive "
-                    "statistical or ML models."
-            })
+        total_outliers = sum(
+            int(item.get("count", 0))
+            for item in outliers.values()
+        )
 
-        # Correlation recommendation.
+        if total_outliers:
+
+            recommendations.append(
+                {
+                    "priority": "Medium",
+                    "category": "Anomaly Detection",
+                    "action": (
+                        "Investigate detected outliers to "
+                        "separate genuine business events "
+                        "from data-quality problems."
+                    ),
+                }
+            )
+
         if not correlations.empty:
 
             strongest = correlations.iloc[0]
 
-            if (
-                abs(
-                    float(
-                        strongest[
-                            "correlation"
-                        ]
-                    )
+            if float(
+                strongest["abs_correlation"]
+            ) >= 0.80:
+
+                recommendations.append(
+                    {
+                        "priority": "Medium",
+                        "category": "Feature Engineering",
+                        "action": (
+                            f"Review the strong relationship "
+                            f"between {strongest['feature_a']} "
+                            f"and {strongest['feature_b']} "
+                            "for multicollinearity or "
+                            "business dependency."
+                        ),
+                    }
                 )
-                >= 0.80
-            ):
 
-                recommendations.append({
-
-                    "priority":
-                        "Medium",
-
-                    "category":
-                        "Feature Engineering",
-
-                    "action":
-                        (
-                            f"Review the strong "
-                            f"relationship between "
-                            f"{strongest['feature_a']} "
-                            f"and "
-                            f"{strongest['feature_b']} "
-                            "for multicollinearity "
-                            "or business dependency."
-                        )
-                })
-
-        # Target recommendation.
         if target is None:
 
-            recommendations.append({
+            recommendations.append(
+                {
+                    "priority": "Medium",
+                    "category": "Machine Learning",
+                    "action": (
+                        "Select a business target to "
+                        "activate target-specific analysis."
+                    ),
+                }
+            )
 
-                "priority":
-                    "Medium",
-
-                "category":
-                    "Machine Learning",
-
-                "action":
-                    "Select a business target "
-                    "to activate predictive "
-                    "modeling and driver analysis."
-            })
-
-        # ML readiness.
         if ml_readiness.get(
             "score",
-            0
+            0,
         ) < 60:
 
-            recommendations.append({
-
-                "priority":
-                    "High",
-
-                "category":
-                    "ML Readiness",
-
-                "action":
-                    "Improve data quality, "
-                    "sample size, and target "
-                    "definition before training "
-                    "production models."
-            })
+            recommendations.append(
+                {
+                    "priority": "High",
+                    "category": "ML Readiness",
+                    "action": (
+                        "Improve sample size, data quality, "
+                        "feature engineering, and target definition "
+                        "before production ML."
+                    ),
+                }
+            )
 
         if not recommendations:
 
-            recommendations.append({
-
-                "priority":
-                    "Low",
-
-                "category":
-                    "Optimization",
-
-                "action":
-                    "Dataset is suitable for "
-                    "deeper predictive analytics "
-                    "and decision intelligence."
-            })
+            recommendations.append(
+                {
+                    "priority": "Low",
+                    "category": "Optimization",
+                    "action": (
+                        "Dataset is suitable for deeper "
+                        "analytics and decision intelligence."
+                    ),
+                }
+            )
 
         return recommendations
 
-
-# =============================================================
-# HELPER
-# =============================================================
-
-class DecisionEngineHelper:
-    """
-    Lightweight statistical helpers used by the orchestrator.
-    """
+    # =========================================================
+    # EXECUTIVE SUMMARY
+    # =========================================================
 
     @staticmethod
-    def growth_proxy(
-        series: pd.Series
-    ) -> float:
+    def _executive_summary(
+        df: pd.DataFrame,
+        target: str | None,
+        health: dict[str, Any],
+        quality: dict[str, Any],
+        correlations: pd.DataFrame,
+        outliers: dict[str, Any],
+        risks: list[dict[str, Any]],
+        ml_readiness: dict[str, Any],
+    ) -> dict[str, Any]:
 
-        values = pd.to_numeric(
-            series,
-            errors="coerce"
-        ).dropna()
-
-        if len(values) < 2:
-            return 0.0
-
-        first = float(
-            values.iloc[0]
+        total_outliers = sum(
+            int(item.get("count", 0))
+            for item in outliers.values()
         )
 
-        last = float(
-            values.iloc[-1]
-        )
+        strongest_relationship = None
 
-        if first == 0:
-            return 0.0
+        if not correlations.empty:
 
-        return round(
-            (
-                last / first
-                - 1
+            strongest = correlations.iloc[0]
+
+            strongest_relationship = (
+                f"{strongest['feature_a']} ↔ "
+                f"{strongest['feature_b']} "
+                f"(r={float(strongest['correlation']):.2f})"
             )
-            * 100,
-            2
+
+        headline = (
+            "NEXUS AI completed an autonomous "
+            "dataset intelligence assessment."
         )
+
+        summary_parts = [
+            f"Dataset contains {len(df):,} rows "
+            f"and {len(df.columns):,} columns.",
+            (
+                f"Data health score is "
+                f"{health.get('score', 0):.1f}/100 "
+                f"({health.get('status', 'Unknown')})."
+            ),
+        ]
+
+        if target:
+            summary_parts.append(
+                f"Primary analytical target: {target}."
+            )
+
+        if risks:
+            summary_parts.append(
+                f"{len(risks)} potential risk(s) "
+                "require attention."
+            )
+
+        if total_outliers:
+            summary_parts.append(
+                f"{total_outliers:,} potential "
+                "outlier observations were detected."
+            )
+
+        if strongest_relationship:
+            summary_parts.append(
+                "Strongest numeric relationship: "
+                + strongest_relationship
+                + "."
+            )
+
+        return {
+            "headline": headline,
+            "summary": " ".join(
+                summary_parts
+            ),
+            "high_priority_risks": sum(
+                1
+                for risk in risks
+                if str(
+                    risk.get(
+                        "severity",
+                        ""
+                    )
+                ).upper()
+                == "HIGH"
+            ),
+            "total_risks": len(risks),
+            "target": target,
+            "health_score": health.get(
+                "score",
+                0,
+            ),
+            "ml_readiness": ml_readiness.get(
+                "status",
+                "Unknown",
+            ),
+        }
+
+    # =========================================================
+    # DECISION INTELLIGENCE
+    # =========================================================
+
+    @staticmethod
+    def _decision_intelligence(
+        df: pd.DataFrame,
+        target: str | None,
+        health: dict[str, Any],
+        correlations: pd.DataFrame,
+        outliers: dict[str, Any],
+        risks: list[dict[str, Any]],
+        ml_readiness: dict[str, Any],
+    ) -> dict[str, Any]:
+
+        signals = []
+
+        if health.get(
+            "score",
+            0,
+        ) >= 90:
+
+            signals.append(
+                "Data quality is currently strong."
+            )
+
+        elif health.get(
+            "score",
+            0,
+        ) < 70:
+
+            signals.append(
+                "Data quality may materially affect decisions."
+            )
+
+        if not correlations.empty:
+
+            strongest = correlations.iloc[0]
+
+            signals.append(
+                f"Strongest observed relationship is "
+                f"{strongest['feature_a']} with "
+                f"{strongest['feature_b']} "
+                f"(r={float(strongest['correlation']):.2f})."
+            )
+
+        total_outliers = sum(
+            int(item.get("count", 0))
+            for item in outliers.values()
+        )
+
+        if total_outliers:
+            signals.append(
+                f"{total_outliers:,} potential "
+                "outlier observations require review."
+            )
+
+        if target:
+            decision = (
+                f"Use {target} as the primary "
+                "analytical target for deeper modeling."
+            )
+        else:
+            decision = (
+                "Define a business target before "
+                "building target-specific predictive models."
+            )
+
+        return {
+            "status": (
+                "action_required"
+                if risks
+                else "stable"
+            ),
+            "decision": decision,
+            "signals": signals,
+            "risk_count": len(risks),
+            "ml_ready": bool(
+                ml_readiness.get(
+                    "ready_for_ml",
+                    False,
+                )
+            ),
+        }
